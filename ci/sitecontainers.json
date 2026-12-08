@@ -1,0 +1,29 @@
+[
+  {
+    "name": "nginx",
+    "properties": {
+      "image": "lcslsdcontainer.azurecr.io/nginx:__IMAGE_TAG__",
+      "targetPort": "80",
+      "isMain": true,
+      "authType": "SystemIdentity"
+    }
+  },
+  {
+    "name": "lcpserver",
+    "properties": {
+      "image": "lcslsdcontainer.azurecr.io/lcpserver:__IMAGE_TAG__",
+      "targetPort": "8989",
+      "isMain": false,
+      "authType": "SystemIdentity"
+    }
+  },
+  {
+    "name": "lsdserver",
+    "properties": {
+      "image": "lcslsdcontainer.azurecr.io/lsdserver:__IMAGE_TAG__",
+      "targetPort": "8990",
+      "isMain": false,
+      "authType": "SystemIdentity"
+    }
+  }
+]

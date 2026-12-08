@@ -1,42 +1,33 @@
+# Used to BUILD and PUSH the images, and to run the stack locally.
+# Azure App Service runs these images as sidecar containers (see ci/sitecontainers.json),
+# not via this compose file. To mirror the sidecar model locally, lcpserver and lsdserver
+# share nginx's network namespace, so nginx reaches them on 127.0.0.1.
 services:
   nginx:
     build:
       context: ./nginx
       dockerfile: Dockerfile
-    image: lcslsdcontainer.azurecr.io/nginx:latest  # Your image in ACR
+    image: lcslsdcontainer.azurecr.io/nginx:${IMAGE_TAG:-latest}
     user: root
     ports:
       - "80:80"
-    depends_on:
-      - lcpserver
-      - lsdserver
-    networks:
-      - app-network
+      - "8989:8989"
+      - "8990:8990"
 
   lcpserver:
     build:
-      context: ..  # This assumes your Dockerfile is in the ci folder and you're building from the repository root
+      context: ..  # Build from the repository root
       dockerfile: ci/Dockerfile
       target: runtime-lcp
-    image: lcslsdcontainer.azurecr.io/lcpserver:latest
+    image: lcslsdcontainer.azurecr.io/lcpserver:${IMAGE_TAG:-latest}
     user: root
-    ports:
-      - "8989:8989"
-    networks:
-      - app-network
+    network_mode: "service:nginx"
 
   lsdserver:
     build:
       context: ..  # Same as for lcpserver
       dockerfile: ci/Dockerfile
       target: runtime-lsd
-    image: lcslsdcontainer.azurecr.io/lsdserver:latest
+    image: lcslsdcontainer.azurecr.io/lsdserver:${IMAGE_TAG:-latest}
     user: root
-    ports:
-      - "8990:8990"
-    networks:
-      - app-network
-
-networks:
-  app-network:
-    driver: bridge
+    network_mode: "service:nginx"
