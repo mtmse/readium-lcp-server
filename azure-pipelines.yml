@@ -16,9 +16,12 @@ variables:
   appName_prod: 'app-lcplsd-prod'
   acrName_prod: 'lcslsdcontainer'
   databaseUrl_prod: $(DATABASE_URL_PROD)
+  slot_prod: 'staging'  # deploy here; swap into production manually in the Azure portal
 
   dockerComposeFile: 'ci/docker-compose.yaml'
   containerRegistry: 'docker_lcp'
+  # Unique tag per build so every environment deploys exactly the images built in this run
+  imageTag: '$(Build.BuildId)'
 
 stages:
   - stage: BuildAndPush
@@ -83,6 +86,8 @@ stages:
               docker-compose -f $(dockerComposeFile) build
               docker-compose -f $(dockerComposeFile) push
             displayName: 'Build and Push Docker Compose Images'
+            env:
+              IMAGE_TAG: $(imageTag)
 
   - stage: Deploy
     displayName: Deploy to Azure Web App
@@ -111,15 +116,7 @@ stages:
               scriptType: 'bash'
               scriptLocation: 'inlineScript'
               inlineScript: |
-                echo "Using file: (System.DefaultWorkingDirectory)/$(dockerComposeFile)"
-                ls -l "$(System.DefaultWorkingDirectory)/$(dockerComposeFile)"
-                
-                # Set up the container configuration with the specified compose file
-                az webapp config container set \
-                  --name $(appName_dev) \
-                  --resource-group $(resourceGroup_dev) \
-                  --multicontainer-config-type compose \
-                  --multicontainer-config-file "$(System.DefaultWorkingDirectory)/$(dockerComposeFile)"
+                bash "$(System.DefaultWorkingDirectory)/ci/deploy_sidecars.sh" "$(appName_dev)" "$(resourceGroup_dev)" "$(imageTag)"
 
   - stage: Deploy_Test
     displayName: Deploy to Test
@@ -155,11 +152,7 @@ stages:
             scriptType: 'bash'
             scriptLocation: 'inlineScript'
             inlineScript: |
-              az webapp config container set \
-                --name $(appName_test) \
-                --resource-group $(resourceGroup_test) \
-                --multicontainer-config-type compose \
-                --multicontainer-config-file "$(System.DefaultWorkingDirectory)/$(dockerComposeFile)"
+              bash "$(System.DefaultWorkingDirectory)/ci/deploy_sidecars.sh" "$(appName_test)" "$(resourceGroup_test)" "$(imageTag)"
 
   - stage: Deploy_Prod
     displayName: Deploy to Prod
@@ -177,14 +170,10 @@ stages:
             inlineScript: |
               az account show
         - task: AzureCLI@2
-          displayName: 'Deploy Prod'
+          displayName: 'Deploy Prod (staging slot)'
           inputs:
             azureSubscription: 'sc-acr-lcp-prod'
             scriptType: 'bash'
             scriptLocation: 'inlineScript'
             inlineScript: |
-              az webapp config container set \
-                --name $(appName_prod) \
-                --resource-group $(resourceGroup_prod) \
-                --multicontainer-config-type compose \
-                --multicontainer-config-file "$(System.DefaultWorkingDirectory)/$(dockerComposeFile)"
+              bash "$(System.DefaultWorkingDirectory)/ci/deploy_sidecars.sh" "$(appName_prod)" "$(resourceGroup_prod)" "$(imageTag)" "$(slot_prod)"
