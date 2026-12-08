@@ -16,7 +16,7 @@ variables:
   appName_prod: 'app-lcplsd-prod'
   acrName_prod: 'lcslsdcontainer'
   databaseUrl_prod: $(DATABASE_URL_PROD)
-  slot_prod: 'staging'  # deploy here first, then swap into production
+  slot_prod: 'staging'  # deploy here; swap into production manually in the Azure portal
 
   dockerComposeFile: 'ci/docker-compose.yaml'
   containerRegistry: 'docker_lcp'
@@ -177,16 +177,3 @@ stages:
             scriptLocation: 'inlineScript'
             inlineScript: |
               bash "$(System.DefaultWorkingDirectory)/ci/deploy_sidecars.sh" "$(appName_prod)" "$(resourceGroup_prod)" "$(imageTag)" "$(slot_prod)"
-        - task: AzureCLI@2
-          displayName: 'Swap staging slot into Prod'
-          inputs:
-            azureSubscription: 'sc-acr-lcp-prod'
-            scriptType: 'bash'
-            scriptLocation: 'inlineScript'
-            inlineScript: |
-              # The swap warms up the slot first and only switches traffic once it responds
-              az webapp deployment slot swap \
-                --name "$(appName_prod)" \
-                --resource-group "$(resourceGroup_prod)" \
-                --slot "$(slot_prod)" \
-                --target-slot production
