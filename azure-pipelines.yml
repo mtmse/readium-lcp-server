@@ -19,7 +19,7 @@ variables:
   slot_prod: 'staging'  # deploy here; swap into production manually in the Azure portal
 
   dockerComposeFile: 'ci/docker-compose.yaml'
-  containerRegistry: 'docker_lcp'
+  containerRegistry: 'docker_lcp2'
   # Unique tag per build so every environment deploys exactly the images built in this run
   imageTag: '$(Build.BuildId)'
 
@@ -103,7 +103,7 @@ stages:
           - task: AzureCLI@2
             displayName: 'Login to Azure'
             inputs:
-              azureSubscription: 'ACR-lcp'
+              azureSubscription: 'sc-acr-lcp-dev'
               scriptType: 'bash'
               scriptLocation: 'inlineScript'
               inlineScript: |
@@ -112,7 +112,7 @@ stages:
           - task: AzureCLI@2
             displayName: 'Deploy Dev'
             inputs:
-              azureSubscription: 'ACR-lcp'
+              azureSubscription: 'sc-acr-lcp-dev'
               scriptType: 'bash'
               scriptLocation: 'inlineScript'
               inlineScript: |
